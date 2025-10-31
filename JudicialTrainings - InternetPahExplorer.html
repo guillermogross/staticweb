@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internet Path Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .choice-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .choice-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+        .correct-answer {
+            background-color: #10b981; /* Emerald 500 */
+            color: white;
+            border-color: #059669;
+        }
+        .incorrect-answer {
+            background-color: #ef4444; /* Red 500 */
+            color: white;
+            border-color: #dc2626;
+        }
+        .neutral-button {
+            background-color: #ffffff;
+            color: #1f2937;
+            border: 2px solid #e5e7eb;
+        }
+        .disabled-button {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        /* Style for the current stage/step */
+        .stage-card {
+            background-color: #ffffff;
+            border-left: 6px solid #3b82f6; /* Blue 500 */
+        }
+        .step-indicator {
+            background-color: #eff6ff;
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="gameContainer" class="container mx-auto p-6 bg-white shadow-xl rounded-xl border-t-8 border-blue-500">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">🌐 Internet Path Explorer</h1>
+            <p class="text-gray-600 text-lg">Sequence the steps of a typical web request, from the user's browser to the server and back.</p>
+        </header>
+
+        <!-- Game Interface -->
+        <div id="gameArea">
+            <!-- Step Indicator -->
+            <div class="step-indicator font-semibold p-2 rounded-lg mb-6 text-sm flex justify-between items-center">
+                <span id="stepCounter">Step 1 of 6</span>
+                <span id="scoreDisplay">Score: 0</span>
+            </div>
+
+            <!-- Stage Card/Prompt -->
+            <div class="stage-card p-6 rounded-lg mb-8 shadow-md">
+                <p id="promptText" class="text-xl text-gray-800 font-medium leading-relaxed"></p>
+                <div id="feedbackBox" class="mt-4 p-3 rounded-lg text-sm hidden"></div>
+            </div>
+
+            <!-- Choices -->
+            <div id="choicesContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Buttons will be injected here -->
+            </div>
+
+            <!-- Next Button -->
+            <div class="mt-8 text-center">
+                <button id="nextButton" onclick="nextStep()" class="px-6 py-3 bg-blue-500 text-white font-bold rounded-lg shadow-lg hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 disabled:opacity-50 disabled:cursor-not-allowed hidden transition-colors" disabled>
+                    Next Step →
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultArea" class="text-center p-8 hidden">
+            <h2 class="text-4xl font-extrabold text-blue-600 mb-4">Presentation Complete!</h2>
+            <p id="finalScore" class="text-2xl text-gray-800 mb-6"></p>
+            <div id="resultFeedback" class="text-lg text-gray-700 max-w-xl mx-auto mb-8 p-4 bg-gray-50 rounded-lg"></div>
+            <button onclick="resetGame()" class="px-8 py-4 bg-blue-500 text-white font-bold rounded-lg shadow-xl hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-colors">
+                Start Over
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const STEPS = [
+            {
+                id: 1,
+                prompt: "The user types 'www.example.com' and hits Enter. What is the very first critical step the browser must take, using a specific protocol, before it can talk to the server?",
+                correctAnswer: "DNS Lookup (Find the IP Address)",
+                distractors: ["Packet Routing via IP", "Executing Server-Side WWW Code"],
+                explanation: "The **DNS (Domain Name System)** protocol is essential. It translates the human-readable domain name (example.com) into a machine-readable **IP Address**, which is required for communication."
+            },
+            {
+                id: 2,
+                prompt: "Now that the browser has the IP address, it needs to establish a reliable connection and prepare the data for sending. Which layered model and transport protocol handle structuring the data into segments and guaranteeing delivery?",
+                correctAnswer: "TCP/IP & Packetization",
+                distractors: ["Global Satellite Routing", "HTML Rendering Protocol"],
+                explanation: "The **TCP/IP** stack is used. **TCP (Transmission Control Protocol)** ensures a reliable connection (the 'protocol') and breaks the data (like the HTTP request) into smaller, numbered **packets**."
+            },
+            {
+                id: 3,
+                prompt: "The packet leaves the user's computer. The internet is a 'network of networks.' What components use IP addresses and specialized tables to dynamically determine the best path for the packet to cross the network of networks?",
+                correctAnswer: "Routers & The Routing Process",
+                distractors: ["WWW Protocol Caching", "Local Area Network Repeater"],
+                explanation: "**Routers** are the traffic cops of the internet. They examine the packet's destination **IP Address** and use **routing** tables to forward the packet hop-by-hop across the complex 'network of networks' to its destination."
+            },
+            {
+                id: 4,
+                prompt: "The packet finally arrives at the destination server. What system/protocol is running on that server, listening for this type of request (typically for web pages), and is responsible for processing the request (e.g., fetching a file or running a program)?",
+                correctAnswer: "The World Wide Web (WWW) and HTTP",
+                distractors: ["The Local Mail Transfer Protocol (SMTP)", "The IP Address Negotiation System"],
+                explanation: "The server runs the **WWW (World Wide Web)**, which primarily uses the **HTTP (Hypertext Transfer Protocol)**. A web server application processes the incoming HTTP request, fetches the requested resource, and prepares a response."
+            },
+            {
+                id: 5,
+                prompt: "The server has found the requested data (e.g., an HTML file) and sends it back to the user. How is this data fundamentally sent back across the network?",
+                correctAnswer: "Sent back in numbered Packets",
+                distractors: ["As a single, continuous analog signal", "Via DNS Reversal Protocol"],
+                explanation: "The response data, regardless of its size, is also broken down into **packets** by the server's TCP/IP stack. This allows efficient transmission across the shared network infrastructure. The original packets' 'source' and 'destination' IP addresses are swapped."
+            },
+            {
+                id: 6,
+                prompt: "The packets arrive back at the browser. What is the browser's final responsibility to the user, using the data that was just received?",
+                correctAnswer: "Reassemble Packets and Render the Content",
+                distractors: ["Broadcast the IP Address to all Routers", "Perform an immediate second DNS Lookup"],
+                explanation: "The browser's TCP/IP layer reassembles the sequence of **packets** back into the original data stream (like the HTML, CSS, and JS). The browser then **renders** this content, turning code into the visible web page the user requested."
+            }
+        ];
+
+        let currentStepIndex = 0;
+        let score = 0;
+        let answered = false;
+        let allChoices = [];
+
+        const promptText = document.getElementById('promptText');
+        const choicesContainer = document.getElementById('choicesContainer');
+        const nextButton = document.getElementById('nextButton');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const stepCounter = document.getElementById('stepCounter');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const gameArea = document.getElementById('gameArea');
+        const resultArea = document.getElementById('resultArea');
+        const finalScore = document.getElementById('finalScore');
+        const resultFeedback = document.getElementById('resultFeedback');
+
+        /**
+         * Shuffles an array in place (Fisher-Yates algorithm).
+         * @param {Array} a The array to shuffle.
+         * @returns {Array} The shuffled array.
+         */
+        function shuffleArray(a) {
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function loadStep() {
+            if (currentStepIndex >= STEPS.length) {
+                showResults();
+                return;
+            }
+
+            answered = false;
+            nextButton.classList.add('hidden');
+            feedbackBox.classList.add('hidden');
+            choicesContainer.innerHTML = '';
+
+            const currentStep = STEPS[currentStepIndex];
+
+            // Update UI elements
+            stepCounter.textContent = `Step ${currentStep.id} of ${STEPS.length}`;
+            scoreDisplay.textContent = `Score: ${score}`;
+            promptText.innerHTML = `<span class="text-blue-500 font-extrabold mr-2">STAGE ${currentStep.id}:</span> ${currentStep.prompt}`;
+
+            // Create choices array and shuffle
+            allChoices = [
+                { text: currentStep.correctAnswer, correct: true },
+                ...currentStep.distractors.map(d => ({ text: d, correct: false }))
+            ];
+            shuffleArray(allChoices);
+
+            // Render buttons
+            allChoices.forEach((choice, index) => {
+                const button = document.createElement('button');
+                button.textContent = choice.text;
+                button.setAttribute('data-index', index);
+                button.onclick = () => checkAnswer(index);
+                button.className = 'choice-button neutral-button w-full px-4 py-3 text-left rounded-lg font-semibold transition-colors focus:outline-none';
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            if (answered) return;
+            answered = true;
+            nextButton.classList.remove('hidden');
+            nextButton.disabled = false;
+
+            const selectedChoice = allChoices[selectedIndex];
+            const buttons = choicesContainer.querySelectorAll('.choice-button');
+
+            buttons.forEach((button, index) => {
+                button.disabled = true;
+                button.classList.add('disabled-button');
+                button.classList.remove('neutral-button', 'hover:bg-gray-100');
+
+                if (allChoices[index].correct) {
+                    button.classList.add('correct-answer');
+                } else if (index === selectedIndex) {
+                    button.classList.add('incorrect-answer');
+                } else {
+                    button.classList.remove('neutral-button');
+                }
+            });
+
+            const currentStep = STEPS[currentStepIndex];
+            feedbackBox.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800');
+
+            if (selectedChoice.correct) {
+                score++;
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `✅ **Correct!** ${currentStep.explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                const correctAnswerText = STEPS[currentStepIndex].correctAnswer;
+                feedbackBox.innerHTML = `❌ **Incorrect.** The correct answer was: **${correctAnswerText}**. ${currentStep.explanation}`;
+            }
+            scoreDisplay.textContent = `Score: ${score}`;
+        }
+
+        function nextStep() {
+            currentStepIndex++;
+            loadStep();
+        }
+
+        function showResults() {
+            gameArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            const totalSteps = STEPS.length;
+            const percentage = Math.round((score / totalSteps) * 100);
+
+            finalScore.textContent = `You scored ${score} out of ${totalSteps} (${percentage}%)!`;
+
+            let message = "";
+            if (percentage === 100) {
+                message = "An expert-level understanding of the Internet's foundational layers! The judges will be impressed.";
+            } else if (percentage >= 70) {
+                message = "Great job! You clearly grasp the core sequence of the communication path: DNS -> Packetization -> Routing -> WWW.";
+            } else {
+                message = "Solid start! This walkthrough highlights the importance of the DNS and Routing steps—the unsung heroes of the internet.";
+            }
+            resultFeedback.textContent = message;
+        }
+
+        function resetGame() {
+            currentStepIndex = 0;
+            score = 0;
+            resultArea.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+            loadStep();
+        }
+
+        // Initialize the game
+        window.onload = loadStep;
+    </script>
+</body>
+</html>
